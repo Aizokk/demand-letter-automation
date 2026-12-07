@@ -19,6 +19,10 @@ The project demonstrates how structured intake can be converted into a formal dr
 
 ## Workflow architecture
 
+The screenshot below shows the n8n workflow canvas for the demand-letter automation. It is included as a visual overview; individual node labels may be small at this scale.
+
+![Demand letter n8n workflow architecture](workflow-architecture.webp)
+
 ```mermaid
 flowchart TD
     A[Tally Intake Webhook] --> B[Normalize Intake]
