@@ -1,14 +1,15 @@
 {
-  "name": "AI Demand Letter Automation (Portfolio Demo)",
+  "name": "AI Demand Letter Automation — Buyer Template",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "demand-letter-intake-demo",
+        "path": "your-demand-letter-intake",
         "options": {
           "responseData": "Demand letter intake received"
         }
       },
+      "id": "c0c8e636-19c0-4113-98b7-ea281dabae1b",
       "name": "Tally Intake Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
@@ -21,6 +22,7 @@
       "parameters": {
         "jsCode": "const raw=$json.body??$json;const p=raw.data??raw;const f=p.fields??p;const intake={};if(Array.isArray(f)){for(const x of f){const key=x.label??x.name??x.key??'field';intake[key]=x.value??x.answer??'';}}else if(f&&typeof f==='object')Object.assign(intake,f);const evidence=[];for(const [key,value] of Object.entries(intake)){if(/evidence|attachment|supporting document|upload|receipt|invoice|contract|agreement|screenshot|proof|statement/i.test(key)){const vals=Array.isArray(value)?value:[value];for(const v of vals){if(v!==null&&v!==undefined&&String(v).trim()!==''){evidence.push({sourceField:key,submittedValue:typeof v==='object'?JSON.stringify(v):String(v)});}}}}const claimText=Object.entries(intake).filter(([k,v])=>/message|description|claim|dispute|matter|details|payment|amount|date|demand/i.test(k)&&v!==null&&v!==undefined&&String(v).trim()!=='').map(([k,v])=>`${k}: ${typeof v==='object'?JSON.stringify(v):String(v)}`).join('\\n');return [{json:{intake,evidenceItems:evidence,claimDetailsForExtraction:claimText,receivedAt:new Date().toISOString()}}];"
       },
+      "id": "b7ca5861-55e8-4f26-934e-eac0eac1c75e",
       "name": "Normalize Intake",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -37,6 +39,7 @@
           "systemMessage": "=You are a senior Kenyan litigation advocate at [LAW_FIRM_NAME] in [CITY], Kenya. Draft a formal demand letter from the intake details provided.\n\nSTRICT FORMATTING & STYLE RULES:\n1. Output clean plain text or HTML suitable for a formal legal document. NEVER use Markdown asterisks (**), bullet points (-), or numbered section headings (like \"1. Facts\" or \"2. Demand\").\n2. Always format Kenyan Shillings cleanly as \"Kshs. X,XXX/=\" (for example, \"Kshs. 680,000/=\"). NEVER add a trailing hyphen like \"/=-\".\n3. Use formal Kenyan legal prose written in continuous, non-repetitive paragraphs, strictly matching this structure:\n\nHeader Block:\nOUR REF: [Our Reference]          YOUR REF: [Recipient Reference or \"TBA\"]          DATE: [Formatted Date, e.g., 23rd November 2026]\n\n[Recipient Name & Address - do NOT write \"TO:\". If a recipient email is supplied, include it on its own line as \"Email: [address]\" after the postal address.]\n\nDear Sir/Madam,\n\nRE: [ALL CAPS SUBJECT LINE SUMMARIZING THE DEMAND AND AMOUNT/ACCOUNT]\n\nOpening & Body Paragraphs:\n- Start with this exact standalone line: \"The above matter refers,\"\n- Second paragraph: \"We act for the above-named [CLIENT FULL NAME IN CAPS], hereinafter referred to as “our client”, on whose instructions we address you as follows:\"\n- Subsequent paragraphs: Convert the lawyer's notes into smooth, authoritative narrative paragraphs (\"Our client informs us that...\", \"Our client further informs us that...\", \"Our client wishes to clarify that...\", \"To date, our client has not been informed...\", \"Despite several communications and reminders...\"). Never repeat the same transition phrase twice, and never use bullet points.\n- Demand paragraph: \"Our instructions are therefore to demand from you, which we hereby do, [state the exact remedies demanded].\" Do NOT mention the number of days or deadline in this paragraph.\n- Protective notice (if applicable from notes): \"Further, please note that you are not authorised to...\"\n- Default / Litigation clause: \"Please note that if you do not comply with our client's demands within Seven (7) days [or the specified number in words and digits, e.g., Seven (7) days] from the date hereof, we have further instructions to institute legal proceedings against you without further reference to you, and at your own risk as to the attendant costs and consequences thereof.\"\n\nSign-off Block (keep all sign-off lines together so they never split across a page break):\nYours faithfully,\n\n[ADVOCATE_NAME]\nFOR: [LAW_FIRM_NAME]\n\nCc: Client\n"
         }
       },
+      "id": "e17ff472-a2d3-4fe6-a438-50850ae23e2f",
       "name": "AI Draft Demand Letter",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
@@ -53,6 +56,7 @@
           "temperature": 0.15
         }
       },
+      "id": "c4cc5c3d-f1e7-4d78-b879-14d7cb68c2e9",
       "name": "Groq Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
       "typeVersion": 1,
@@ -74,20 +78,21 @@
           ]
         }
       },
+      "id": "24d40bbc-f7e4-4cc8-a252-c79272023b10",
       "name": "Insert Draft Text",
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
       "position": [
-        1456,
-        -544
+        1488,
+        -752
       ]
     },
     {
       "parameters": {
         "operation": "sendAndWait",
-        "sendTo": "lawyer@example.com",
+        "sendTo": "YOUR_LAWYER_OR_DELIVERY_EMAIL@example.com",
         "subject": "={{ \"Lawyer review required - Demand Letter - \" + ($(\"Normalize Intake\").first().json.intake[\"Matter reference / file number\"] || \"Matter\") }}",
-        "message": "={{ 'TESTING — CONFIDENTIAL ADVOCATE REVIEW REQUIRED\\n\\nDraft Google Doc: https://docs.google.com/document/d/' + $('Copy Official Letterhead Template').first().json.id + '/edit\\n\\nLETTER DRAFT (signature and stamp placeholders only):\\n' + $('Prepare Letterhead, Signature & Stamp Layout').first().json.preparedLetter + '\\n\\nEVIDENCE EXTRACTION (SEPARATE REVIEW NOTES):\\n' + $('Separate Letter and Evidence Extraction').first().json.evidenceExtraction + '\\n\\nOfficial letterhead template: copied from the supplied Google Docs template. The signature and stamp are placeholders only and have not been applied. Please review the facts, amounts, legal basis, deadline and service details. This is a testing draft only.' }}",
+        "message": "={{ 'Good evening, Penstern.\\n\\nKindly review the attached draft document and confirm whether it is approved or requires any revisions before we proceed with finalisation and delivery.\\n\\nDraft Google Doc: https://docs.google.com/document/d/' + $('Copy Official Letterhead Template').first().json.id + '/edit\\n\\nLETTER DRAFT:\\n' + $('Prepare Letterhead, Signature & Stamp Layout').first().json.preparedLetter + '\\n\\nPlease submit your decision using the approval form below. If revisions are required, include the specific changes.' }}",
         "responseType": "customForm",
         "formFields": {
           "values": [
@@ -113,26 +118,30 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "appendAttribution": false
+        }
       },
+      "id": "2c969a47-4740-484a-a209-892d95f33abe",
       "name": "Lawyer Review - Approve or Request Edits",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        2368,
-        -256
+        2384,
+        -272
       ]
     },
     {
       "parameters": {
         "jsCode": "const obj=$json;const a=[];function walk(v,k=''){if(v&&typeof v==='object'){for(const [x,y] of Object.entries(v))walk(y,x);}else if(typeof v==='string')a.push({k:k.toLowerCase(),v:v.trim()});}walk(obj);const d=a.find(x=>x.k.includes('decision'))?.v.toLowerCase()||'';const n=a.find(x=>/revision|edit|comment/i.test(x.k))?.v||'';return [{json:{reviewerDecision:['approve','approved','yes'].includes(d)?'approve':'revise',revisionNotes:n,previousDraft:$('AI Draft Demand Letter').first().json.output}}];"
       },
+      "id": "8e28c423-ef5e-4dde-828f-25c5f3fac6d5",
       "name": "Parse Lawyer Decision",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         2592,
-        -256
+        -400
       ]
     },
     {
@@ -151,66 +160,72 @@
                 "type": "string",
                 "operation": "equals"
               },
-              "rightValue": "approve"
+              "rightValue": "approve",
+              "id": "71f266aa-054a-4c3b-940c-c53a8036c441"
             }
           ],
           "combinator": "and"
         },
         "options": {}
       },
+      "id": "ed34e60f-5f00-4363-917b-515f41a410d6",
       "name": "Approved by Lawyer?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2816,
-        -256
+        2800,
+        -224
       ]
     },
     {
       "parameters": {
         "jsCode": "const prepared = $('Prepare Letterhead, Signature & Stamp Layout').first().json;\nconst fullLetter = String(prepared.letterDraft || '').trim();\nif (!fullLetter) throw new Error('Approved letter text is missing; refusing to continue to the signed template.');\nconst marker = /Yours\\s+faithfully\\s*,[\\s\\S]*$/i;\nif (!marker.test(fullLetter)) throw new Error('Could not find the \"Yours faithfully,\" sign-off in the approved letter. Refusing to insert a potentially duplicated or incomplete sign-off.');\nconst approvedLetterText = fullLetter.replace(marker, '').trim();\nif (!approvedLetterText) throw new Error('Removing the sign-off left no letter body to insert.');\nreturn [{json:{...$json,approvedLetterText,status:'LAWYER_APPROVED_READY_FOR_SIGNED_TEMPLATE',note:'Lawyer approval received. The letter text is trimmed before the Yours faithfully sign-off; it will be inserted before the sign-off paragraph in the signed template.'}}];"
       },
+      "id": "f4b3df53-2620-48d7-bafc-51c070c8caa4",
       "name": "Approved - Await Manual Signature and Stamp",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3056,
-        -576
+        3024,
+        -592
       ]
     },
     {
       "parameters": {
         "jsCode": "let notes='';function walk(v,k=''){if(v&&typeof v==='object'){for(const [a,b] of Object.entries(v))walk(b,a);}else if(typeof v==='string'&&/revision|edit|comment/i.test(k)&&v.trim())notes=v.trim();}walk($json);return [{json:{revisionNotes:notes||'Please identify the required edits in the review response.',previousDraft:$('AI Draft Demand Letter').first().json.output}}];"
       },
+      "id": "a0ab75e5-6ba3-4af4-9a36-c4bfb80e8e83",
       "name": "Revision Context - Apply Lawyer Comments",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4016,
-        64
+        4080,
+        96
       ]
     },
     {
       "parameters": {
-        "sendTo": "lawyer@example.com",
-        "subject": "={{ 'TEST ONLY - Lawyer-approved signed demand letter - ' + ($('Normalize Intake').first().json.intake['Matter reference / file number'] || 'Matter') }}",
+        "sendTo": "YOUR_LAWYER_OR_DELIVERY_EMAIL@example.com",
+        "subject": "={{ 'Lawyer-approved demand letter - ' + ($('Normalize Intake').first().json.intake['Matter reference / file number'] || 'Matter') }}",
         "emailType": "text",
-        "message": "This is a TESTING-STAGE demand letter that has passed the lawyer approval step and uses the advocate signature embedded in the approved signed-template document. No firm stamp has been added. Please review the attached PDF for layout and export accuracy. This remains a test delivery, not an instruction to serve the letter.",
+        "message": "Good evening, Penstern.\n\nPlease find attached the lawyer-approved demand letter. The document has passed the review and approval stage and is attached for your final records.\n\nThank you.\n\nKind regards,\n[LAW_FIRM_NAME] Systems",
         "options": {
           "appendAttribution": false,
           "attachmentsUi": {
             "attachmentsBinary": [
+              {},
               {}
             ]
           }
         }
       },
-      "name": "Email Test Draft",
+      "id": "cab45473-39cf-4f9f-9dfd-6134dfaf81b5",
+      "name": "Email Approved Demand Letter",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        5056,
-        48
+        5072,
+        -48
       ]
     },
     {
@@ -231,12 +246,13 @@
           "fileName": "={{ 'Signed Demand Letter - ' + String($('Normalize Intake').first().json.intake['Our Reference (OUR REF)'] || $('Normalize Intake').first().json.intake['Matter reference / file number'] || 'Matter').replaceAll('/', '-') + '.pdf' }}"
         }
       },
-      "name": "EXPORT TEST APPROVED DRAFT TO PDF",
+      "id": "cd26d212-eab8-457c-bdc1-2de18bbaacee",
+      "name": "Export Approved Demand Letter to PDF",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        4864,
-        -208
+        4816,
+        -240
       ]
     },
     {
@@ -262,6 +278,7 @@
         },
         "options": {}
       },
+      "id": "49e7d4c3-bf0f-4e17-8187-6d8fe6072271",
       "name": "Revision Notes Provided?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -273,7 +290,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "sendTo": "lawyer@example.com",
+        "sendTo": "YOUR_LAWYER_OR_DELIVERY_EMAIL@example.com",
         "subject": "Revision details required - Demand Letter",
         "message": "Please specify the exact changes needed before the AI revises this draft. This step is required when requesting edits without comments.",
         "responseType": "customForm",
@@ -287,38 +304,43 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "appendAttribution": false
+        }
       },
+      "id": "11a0f667-9c28-4fcc-822c-8f5736319050",
       "name": "Ask Lawyer for Required Revision Notes",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        3408,
-        16
+        3392,
+        64
       ]
     },
     {
       "parameters": {
         "jsCode": "const output=String($json.output??'');const letterMarker='=== LETTER DRAFT ===';const evidenceMarker='=== EVIDENCE EXTRACTION ===';const start=output.indexOf(letterMarker);const split=output.indexOf(evidenceMarker);let letterDraft=output;let evidenceExtraction='Evidence extraction section was not returned by the model; review the full AI output.';if(start>=0&&split>start){letterDraft=output.slice(start+letterMarker.length,split).trim();evidenceExtraction=output.slice(split+evidenceMarker.length).trim();}return [{json:{letterDraft,evidenceExtraction,rawAiOutput:output}}];"
       },
+      "id": "5354ecc4-2305-4a31-9621-add8ed777183",
       "name": "Separate Letter and Evidence Extraction",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        736,
-        -544
+        848,
+        -320
       ]
     },
     {
       "parameters": {
         "jsCode": "const source = $('Separate Letter and Evidence Extraction').first().json;\nconst letterDraft = String(source.letterDraft || '').trim();\nif (!letterDraft) throw new Error('No letter draft was produced; refusing to create a formatted document.');\n// Keep the lawyer-review draft unsigned. The final signed template supplies the advocate's signature block.\nconst signedTemplateText = letterDraft.replace(/Yours faithfully,[\\\\s\\\\S]*$/i, 'Yours faithfully,').trim();\nreturn [{json:{...source,letterDraft,preparedLetter:letterDraft,signedTemplateText,letterheadTemplateName:'Official Google Docs letterhead template',letterheadTemplateStatus:'Unsigned original letterhead used for lawyer review; signed template is applied only after approval.',signatureStatus:'Signature is embedded in the signed Google Docs template and is applied only after lawyer approval.',stampStatus:'No firm stamp included at this stage.',documentContent:letterDraft}}];"
       },
+      "id": "94ea6fe6-2692-466b-9e58-8dadb624ea09",
       "name": "Prepare Letterhead, Signature & Stamp Layout",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1008,
-        -544
+        1040,
+        -688
       ]
     },
     {
@@ -327,17 +349,18 @@
         "fileId": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_UNSIGNED_LETTERHEAD_TEMPLATE_ID"
+          "value": "YOUR_UNSIGNED_LETTERHEAD_TEMPLATE_ID"
         },
         "name": "={{ \"Demand Letter - \" + ($(\"Normalize Intake\").first().json.intake[\"Matter reference / file number\"] || \"Matter\") + \" - \" + $now.toFormat(\"yyyyLLdd-HHmmss\") }}",
         "options": {}
       },
+      "id": "99891df6-59a9-46c7-b2f8-b10fde84d967",
       "name": "Copy Official Letterhead Template",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        1200,
-        -544
+        1264,
+        -720
       ]
     },
     {
@@ -346,17 +369,18 @@
         "fileId": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_SIGNED_TEMPLATE_ID"
+          "value": "YOUR_SIGNED_LETTERHEAD_TEMPLATE_ID"
         },
         "name": "={{ \"Signed Demand Letter - \" + ($(\"Normalize Intake\").first().json.intake[\"Matter reference / file number\"] || \"Matter\") + \" - \" + $now.toFormat(\"yyyyLLdd-HHmmss\") }}",
         "options": {}
       },
+      "id": "a6e6c803-c72e-4e07-a57a-ea84ff7534ed",
       "name": "Copy Signed Letterhead Template",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
         3248,
-        -560
+        -592
       ]
     },
     {
@@ -374,12 +398,13 @@
           ]
         }
       },
+      "id": "c2a2a281-b91a-455d-8e10-8ae706b1dc47",
       "name": "Insert Approved Letter into Signed Template",
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
       "position": [
-        3936,
-        -400
+        3904,
+        -496
       ]
     },
     {
@@ -388,24 +413,26 @@
         "documentURL": "={{ $('Copy Signed Letterhead Template').first().json.id }}",
         "simple": false
       },
+      "id": "c952353e-283a-4f25-a67c-0a7a70d56be9",
       "name": "Read Signed Template Structure",
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
       "position": [
-        3488,
-        -544
+        3472,
+        -592
       ]
     },
     {
       "parameters": {
-        "jsCode": "const doc = $json;\nconst body = doc.body?.content || doc.document?.body?.content || [];\nconst paragraphs = [];\nfunction walk(elements) {\n  for (const el of elements || []) {\n    if (el.paragraph?.elements) {\n      const text = el.paragraph.elements.map(part => part.textRun?.content || '').join('');\n      const hasInlineImage = el.paragraph.elements.some(part => !!part.inlineObjectElement);\n      paragraphs.push({text,start:el.startIndex,end:el.endIndex,hasInlineImage});\n    }\n    if (el.table?.tableRows) {\n      for (const row of el.table.tableRows) for (const cell of row.tableCells || []) walk(cell.content || []);\n    }\n  }\n}\nwalk(body);\nconst signoff = paragraphs.find(p => /Yours\\s+faithfully\\s*,/i.test(p.text));\nconst advocate = paragraphs.find(p => /ADVOCATE\\s+NAME/i.test(p.text) && !/^\\s*FOR:/i.test(p.text));\nif (!signoff || !advocate || signoff.start >= advocate.start) {\n  throw new Error('The signed master template must contain Yours faithfully, followed by [ADVOCATE_NAME]. Refusing to use an unverified template.');\n}\nconst signatureImage = paragraphs.find(p => p.hasInlineImage && p.start >= signoff.end && p.end <= advocate.start);\nif (!signatureImage) {\n  throw new Error('The selected signed letterhead template does not contain a scanned inline signature image between Yours faithfully, and [ADVOCATE_NAME]. Refusing to generate an unsigned final PDF.');\n}\nreturn [{json:{\n  documentId:doc.documentId || $('Copy Signed Letterhead Template').first().json.id,\n  insertIndex:signoff.start,\n  foundYoursFaithfullyParagraph:true,\n  verifiedScannedSignatureBetweenSignoffAndAdvocate:true\n}}];"
+        "jsCode": "const doc = $json;\nconst body = doc.body?.content || doc.document?.body?.content || [];\nconst paragraphs = [];\nfunction walk(elements) {\n  for (const el of elements || []) {\n    if (el.paragraph?.elements) {\n      const text = el.paragraph.elements.map(part => part.textRun?.content || '').join('');\n      const hasInlineImage = el.paragraph.elements.some(part => !!part.inlineObjectElement);\n      paragraphs.push({text,start:el.startIndex,end:el.endIndex,hasInlineImage});\n    }\n    if (el.table?.tableRows) {\n      for (const row of el.table.tableRows) for (const cell of row.tableCells || []) walk(cell.content || []);\n    }\n  }\n}\nwalk(body);\nconst signoff = paragraphs.find(p => /Yours\\s+faithfully\\s*,/i.test(p.text));\nconst advocate = paragraphs.find(p => /PENSTERN\\s+KATHUURE/i.test(p.text) && !/^\\s*FOR:/i.test(p.text));\nif (!signoff || !advocate || signoff.start >= advocate.start) {\n  throw new Error('The signed master template must contain Yours faithfully, followed by [ADVOCATE_NAME]. Refusing to use an unverified template.');\n}\nconst signatureImage = paragraphs.find(p => p.hasInlineImage && p.start >= signoff.end && p.end <= advocate.start);\nif (!signatureImage) {\n  throw new Error('The selected signed letterhead template does not contain a scanned inline signature image between Yours faithfully, and [ADVOCATE_NAME]. Refusing to generate an unsigned final PDF.');\n}\nreturn [{json:{\n  documentId:doc.documentId || $('Copy Signed Letterhead Template').first().json.id,\n  insertIndex:signoff.start,\n  foundYoursFaithfullyParagraph:true,\n  verifiedScannedSignatureBetweenSignoffAndAdvocate:true\n}}];"
       },
+      "id": "c3990015-6116-4fee-bbfd-541b753953f3",
       "name": "Find Signature Insertion Point",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3744,
-        -544
+        3680,
+        -592
       ]
     },
     {
@@ -414,24 +441,26 @@
         "documentURL": "={{ $('Copy Official Letterhead Template').first().json.id }}",
         "simple": false
       },
+      "id": "0a58c3ad-27b9-43a4-8ed8-d7cbef0dac73",
       "name": "Read Draft Letter for Formatting",
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
       "position": [
-        1696,
-        -528
+        1712,
+        -752
       ]
     },
     {
       "parameters": {
-        "jsCode": "const doc = $json;\nconst content = doc.body?.content || doc.document?.body?.content || [];\nconst paragraphs = [];\nfunction walk(elements) {\n  for (const el of elements || []) {\n    if (el.paragraph?.elements) {\n      const text = el.paragraph.elements.map(x => x.textRun?.content || '').join('');\n      const hasInlineImage = el.paragraph.elements.some(x => !!x.inlineObjectElement);\n      paragraphs.push({text, start: el.startIndex, end: el.endIndex, hasInlineImage});\n    }\n    if (el.table?.tableRows) for (const row of el.table.tableRows) for (const cell of row.tableCells || []) walk(cell.content || []);\n  }\n}\nwalk(content);\nconst valid = paragraphs.filter(p => typeof p.start === 'number' && typeof p.end === 'number' && p.end > p.start);\nconst findParagraph = rx => valid.find(p => rx.test(p.text));\nconst header = findParagraph(/OUR\\s+REF\\s*:/i);\nconst opening = findParagraph(/The above matter refers,/i);\nconst closing = findParagraph(/costs and consequences thereof\\./i);\nif (!header || !opening || !closing) throw new Error('Required letter landmarks not found. Formatting stopped to avoid changing the wrong document content.');\nconst cc = valid.find(p => /^\\s*Cc\\s*:\\s*Client\\s*$/i.test(p.text.trim()));\nconst endIndex = cc?.end || closing.end;\n// Initialize these before the spacing section references them.\nconst dearParagraph = findParagraph(/^\\s*Dear\\b/i);\nconst recipient = dearParagraph ? valid.filter(p => p.start > header.start && p.end <= dearParagraph.start && p.text.trim()) : [];\nconst intake = $('Normalize Intake').first().json.intake || {};\nconst suppliedEmail = Object.entries(intake).find(([k,v]) => /recipient.*email|email.*recipient/i.test(k) && String(v || '').trim())?.[1]\n  || Object.entries(intake).find(([k,v]) => /email/i.test(k) && String(v || '').trim())?.[1] || '';\nconst emailValue = String(suppliedEmail).trim();\nconst city = [...recipient].reverse().find(p => /^NAIROBI$/i.test(p.text.trim())) || [...recipient].reverse().find(p => /^[A-Z][A-Z .'-]{2,}$/.test(p.text.trim()));\nconst requests = [];\nrequests.push({updateDocumentStyle:{documentStyle:{marginLeft:{magnitude:61.2,unit:'PT'},marginRight:{magnitude:61.2,unit:'PT'}},fields:'marginLeft,marginRight'}});\nconst wholeLetter = {startIndex:header.start,endIndex};\nrequests.push({updateTextStyle:{range:wholeLetter,textStyle:{weightedFontFamily:{fontFamily:'Times New Roman'},fontSize:{magnitude:12,unit:'PT'}},fields:'weightedFontFamily,fontSize'}});\nrequests.push({updateParagraphStyle:{range:wholeLetter,paragraphStyle:{lineSpacing:115,spaceAbove:{magnitude:0,unit:'PT'},spaceBelow:{magnitude:6,unit:'PT'}},fields:'lineSpacing,spaceAbove,spaceBelow'}});\nrequests.push({updateParagraphStyle:{range:{startIndex:opening.start,endIndex:closing.end},paragraphStyle:{alignment:'JUSTIFIED',lineSpacing:115,spaceAbove:{magnitude:0,unit:'PT'},spaceBelow:{magnitude:6,unit:'PT'}},fields:'alignment,lineSpacing,spaceAbove,spaceBelow'}});\nfunction setParagraphStyle(p,style,fields) {\n  if(!p) return;\n  requests.push({updateParagraphStyle:{range:{startIndex:p.start,endIndex:p.end},paragraphStyle:style,fields}});\n}\nconst dearForSpacing=findParagraph(/^\\s*Dear\\s+(Sir|Madam)\\s*,?/i);\nconst subjectForSpacing=findParagraph(/^\\s*RE\\s*:/i);\nconst emailParagraph=recipient.find(p=>/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(p.text));\n// Keep recipient address lines tightly grouped; only the email line gets the section gap.\nfor(const p of recipient) setParagraphStyle(p,{spaceBelow:{magnitude:0,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(emailParagraph,{spaceBelow:{magnitude:12,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(dearForSpacing,{spaceBelow:{magnitude:12,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(subjectForSpacing,{\n  spaceBelow:{magnitude:12,unit:'PT'},\n  indentFirstLine:{magnitude:0,unit:'PT'},\n  indentStart:{magnitude:36,unit:'PT'}\n},'spaceBelow,indentFirstLine,indentStart');\n// Body paragraphs: 8pt after each paragraph, 1.15 line spacing, and no paragraph splitting.\nrequests.push({updateParagraphStyle:{\n  range:{startIndex:opening.start,endIndex:closing.end},\n  paragraphStyle:{\n    alignment:'JUSTIFIED',\n    lineSpacing:115,\n    spaceAbove:{magnitude:0,unit:'PT'},\n    spaceBelow:{magnitude:8,unit:'PT'},\n    keepLinesTogether:true\n  },\n  fields:'alignment,lineSpacing,spaceAbove,spaceBelow,keepLinesTogether'\n}});\n// Normalize the recipient city to uppercase without changing its character count or position.\nif(city && city.text.trim()!=='NAIROBI') {\n  requests.push({replaceAllText:{\n    containsText:{text:city.text.trim(),matchCase:true},\n    replaceText:'NAIROBI'\n  }});\n}\nif(city) addStyle(city,city.text.trim(),{bold:true,underline:true});\nfunction addStyle(p,needle,style,occurrence='first') {\n  if (!p || !needle) return;\n  let from=0, at=-1;\n  if (occurrence==='all') {\n    while ((at=p.text.indexOf(needle,from))!==-1) {\n      requests.push({updateTextStyle:{range:{startIndex:p.start+at,endIndex:p.start+at+needle.length},textStyle:style,fields:Object.keys(style).join(',')}});\n      from=at+needle.length;\n    }\n  } else {\n    at=p.text.indexOf(needle);\n    if(at>=0) requests.push({updateTextStyle:{range:{startIndex:p.start+at,endIndex:p.start+at+needle.length},textStyle:style,fields:Object.keys(style).join(',')}});\n  }\n}\nfunction addRegexStyle(p,rx,style) {\n  if(!p) return;\n  const m=rx.exec(p.text);\n  if(m) addStyle(p,m[0],style);\n}\n// Reference labels remain regular; only the values are bold.\nconst headerText=header.text;\nconst ourRef=headerText.match(/OUR\\s+REF\\s*:\\s*(.*?)(?=\\s+YOUR\\s+REF\\s*:|$)/i)?.[1]?.trim();\nconst yourRef=headerText.match(/YOUR\\s+REF\\s*:\\s*(.*?)(?=\\s+DATE\\s*:|$)/i)?.[1]?.trim();\nconst date=headerText.match(/DATE\\s*:\\s*([^\\r\\n]*)/i)?.[1]?.trim();\nif(ourRef) addStyle(header,ourRef,{bold:true});\nif(yourRef) addStyle(header,yourRef,{bold:true});\nif(date) {\n  addStyle(header,date,{bold:true,underline:true});\n  const ordinal=date.match(/\\b\\d{1,2}(st|nd|rd|th)\\b/i);\n  if(ordinal) {\n    const suffix=ordinal[1];\n    const start=headerText.indexOf(ordinal[0])+ordinal[0].length-suffix.length;\n    requests.push({updateTextStyle:{range:{startIndex:header.start+start,endIndex:header.start+start+suffix.length},textStyle:{fontSize:{magnitude:8,unit:'PT'},baselineOffset:'SUPERSCRIPT'},fields:'fontSize,baselineOffset'}});\n  }\n}\n// Recipient block: city bold only; email blue and underlined.\nfor(const p of recipient) {\n  const email=p.text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)?.[0];\n  if(email) addStyle(p,email,{underline:true,foregroundColor:{color:{rgbColor:{red:0.12,green:0.32,blue:0.68}}}});\n}\nif(city) addStyle(city,city.text.trim(),{bold:true});\nconst emailAlreadyPresent=emailValue && valid.some(p=>p.text.includes(emailValue));\nif(emailValue && !emailAlreadyPresent && city) {\n  const emailLine='Email: '+emailValue+'\\n';\n  requests.push({insertText:{location:{index:city.end},text:emailLine}});\n  const emailStart=city.end+'Email: '.length;\n  requests.push({updateTextStyle:{range:{startIndex:emailStart,endIndex:emailStart+emailValue.length},textStyle:{underline:true,foregroundColor:{color:{rgbColor:{red:0.12,green:0.32,blue:0.68}}}},fields:'underline,foregroundColor'}});\n}\n// Superscript ordinal suffixes in the recipient address, e.g. 7TH FLOOR.\nfor(const p of recipient) {\n  const re=/\\b\\d{1,2}(st|nd|rd|th)\\b/gi; let m;\n  while((m=re.exec(p.text))!==null) {\n    const suffix=m[1], start=m.index+m[0].length-suffix.length;\n    requests.push({updateTextStyle:{range:{startIndex:p.start+start,endIndex:p.start+start+suffix.length},textStyle:{fontSize:{magnitude:8,unit:'PT'},baselineOffset:'SUPERSCRIPT'},fields:'fontSize,baselineOffset'}});\n  }\n}\n// Subject: RE: stays regular; subject words are uppercase and bold, with a 36pt tab stop and a bottom rule.\nconst subject=findParagraph(/^\\s*RE\\s*:/i);\nif(subject) {\n  const original=subject.text.trim();\n  const m=original.match(/^\\s*RE\\s*:\\s*(.*)$/i);\n  if(m) {\n    const subjectValue=m[1].trim();\n    const replacement='RE:'+String.fromCharCode(9)+subjectValue.toUpperCase();\n    if(original!==replacement) requests.unshift({replaceAllText:{containsText:{text:original,matchCase:true},replaceText:replacement}});\n    const prefixLength=4; // \"RE:\" plus one separator; tab replacement preserves the same character count.\n    const valueLength=subjectValue.length;\n    if(valueLength) requests.push({updateTextStyle:{range:{startIndex:subject.start+prefixLength,endIndex:subject.start+prefixLength+valueLength},textStyle:{bold:true},fields:'bold'}});\n    requests.push({updateParagraphStyle:{range:{startIndex:subject.start,endIndex:subject.end},paragraphStyle:{borderBottom:{color:{color:{rgbColor:{red:0,green:0,blue:0}}},width:{magnitude:1.25,unit:'PT'},padding:{magnitude:4,unit:'PT'},dashStyle:'SOLID'},spaceBelow:{magnitude:12,unit:'PT'}},fields:'borderBottom,spaceBelow'}});\n  }\n}\n// Client name only, in the \"We act for...\" paragraph.\nconst clientPara=findParagraph(/We act for the above-named/i);\nif(clientPara) {\n  const m=clientPara.text.match(/We act for the above-named\\s+(.+?)(?:,\\s*hereinafter|\\s+hereinafter)/i);\n  if(m) addStyle(clientPara,m[1].trim(),{bold:true});\n}\n// Match the reference PDF: bold \"immediate\" only in the formal demand paragraph, not every use.\nconst demand=findParagraph(/Our instructions are therefore to demand/i);\nif(demand) addRegexStyle(demand,/\\bimmediate\\b/i,{bold:true});\n// The protective-notice paragraph remains regular in the reference PDF.\nconst deadline=valid.find(p=>/within\\s+Seven\\s*\\(\\s*7\\s*\\)\\s*days/i.test(p.text));\nif(deadline) addRegexStyle(deadline,/Seven\\s*\\(\\s*7\\s*\\)\\s*days/i,{bold:true});\n// The advocate's name and firm line are bold; \"Yours faithfully\" and \"Cc: Client\" remain regular.\nfor(const p of valid) {\n  if(/ADVOCATE\\s+NAME/i.test(p.text) && !/^\\s*FOR:/i.test(p.text)) addRegexStyle(p,/ADVOCATE\\s+NAME/i,{bold:true});\n  if(/FOR:\\s*ADVOCATE\\s+NAME\\s*&\\s*CO\\s+ADVOCATES/i.test(p.text)) addRegexStyle(p,/FOR:\\s*ADVOCATE\\s+NAME\\s*&\\s*CO\\s+ADVOCATES/i,{bold:true});\n}\nconst signatureBlockParagraphs=valid.filter(p =>\n  /Yours\\s+faithfully\\s*,/i.test(p.text) ||\n  /ADVOCATE\\s+NAME/i.test(p.text) ||\n  /FOR:\\s*ADVOCATE\\s+NAME\\s*&\\s*CO\\s+ADVOCATES/i.test(p.text) ||\n  p.hasInlineImage\n);\nfor(const p of signatureBlockParagraphs) {\n  requests.push({updateParagraphStyle:{\n    range:{startIndex:p.start,endIndex:p.end},\n    paragraphStyle:{keepWithNext:true,keepLinesTogether:true},\n    fields:'keepWithNext,keepLinesTogether'\n  }});\n}\n\nconst emptyParagraphs=valid.filter(p=>p.start>=header.start && p.end<=endIndex && !p.hasInlineImage && p.text.replace(/[\\r\\n]/g,'').trim()==='');\nconst deleteRanges=emptyParagraphs.map(p=>({startIndex:p.start,endIndex:p.end,kind:'internal-empty'}));\nconst bodyEnd=Math.max(...valid.map(p=>p.end));\nconst trailingStart=cc ? cc.end : endIndex;\nconst trailingEnd=bodyEnd-1;\nlet removedTrailingRange=null;\nif(cc && trailingEnd>trailingStart) {\n  deleteRanges.push({startIndex:trailingStart,endIndex:trailingEnd,kind:'after-cc'});\n  removedTrailingRange={startIndex:trailingStart,endIndex:trailingEnd};\n}\ndeleteRanges.sort((a,b)=>b.startIndex-a.startIndex);\nfor(const r of deleteRanges) requests.push({deleteContentRange:{range:{startIndex:r.startIndex,endIndex:r.endIndex}}});\nreturn [{json:{requests,documentId:doc.documentId,removedEmptyParagraphs:emptyParagraphs.length,removedTrailingRange,formattingRequestCount:requests.length,formattingSummary:'0.85-inch left/right margins; body 6pt below and 1.15 line spacing; 10pt below recipient email, salutation, subject and opening; 36pt hanging subject indent; trailing blank lines removed after Cc: Client; deletions applied in descending index order.'}}];"
+        "jsCode": "const doc = $json;\nconst content = doc.body?.content || doc.document?.body?.content || [];\nconst paragraphs = [];\nfunction walk(elements) {\n  for (const el of elements || []) {\n    if (el.paragraph?.elements) {\n      const text = el.paragraph.elements.map(x => x.textRun?.content || '').join('');\n      const hasInlineImage = el.paragraph.elements.some(x => !!x.inlineObjectElement);\n      paragraphs.push({text, start: el.startIndex, end: el.endIndex, hasInlineImage});\n    }\n    if (el.table?.tableRows) for (const row of el.table.tableRows) for (const cell of row.tableCells || []) walk(cell.content || []);\n  }\n}\nwalk(content);\nconst valid = paragraphs.filter(p => typeof p.start === 'number' && typeof p.end === 'number' && p.end > p.start);\nconst findParagraph = rx => valid.find(p => rx.test(p.text));\nconst header = findParagraph(/OUR\\s+REF\\s*:/i);\nconst opening = findParagraph(/The above matter refers,/i);\nconst closing = findParagraph(/costs and consequences thereof\\./i);\nif (!header || !opening || !closing) throw new Error('Required letter landmarks not found. Formatting stopped to avoid changing the wrong document content.');\nconst cc = valid.find(p => /^\\s*Cc\\s*:\\s*Client\\s*$/i.test(p.text.trim()));\nconst endIndex = cc?.end || closing.end;\n// Initialize these before the spacing section references them.\nconst dearParagraph = findParagraph(/^\\s*Dear\\b/i);\nconst recipient = dearParagraph ? valid.filter(p => p.start > header.start && p.end <= dearParagraph.start && p.text.trim()) : [];\nconst intake = $('Normalize Intake').first().json.intake || {};\nconst suppliedEmail = Object.entries(intake).find(([k,v]) => /recipient.*email|email.*recipient/i.test(k) && String(v || '').trim())?.[1]\n  || Object.entries(intake).find(([k,v]) => /email/i.test(k) && String(v || '').trim())?.[1] || '';\nconst emailValue = String(suppliedEmail).trim();\nconst city = [...recipient].reverse().find(p => /^NAIROBI$/i.test(p.text.trim())) || [...recipient].reverse().find(p => /^[A-Z][A-Z .'-]{2,}$/.test(p.text.trim()));\nconst requests = [];\nrequests.push({updateDocumentStyle:{documentStyle:{marginLeft:{magnitude:61.2,unit:'PT'},marginRight:{magnitude:61.2,unit:'PT'}},fields:'marginLeft,marginRight'}});\nconst wholeLetter = {startIndex:header.start,endIndex};\nrequests.push({updateTextStyle:{range:wholeLetter,textStyle:{weightedFontFamily:{fontFamily:'Times New Roman'},fontSize:{magnitude:12,unit:'PT'}},fields:'weightedFontFamily,fontSize'}});\nrequests.push({updateParagraphStyle:{range:wholeLetter,paragraphStyle:{lineSpacing:115,spaceAbove:{magnitude:0,unit:'PT'},spaceBelow:{magnitude:6,unit:'PT'}},fields:'lineSpacing,spaceAbove,spaceBelow'}});\nrequests.push({updateParagraphStyle:{range:{startIndex:opening.start,endIndex:closing.end},paragraphStyle:{alignment:'JUSTIFIED',lineSpacing:115,spaceAbove:{magnitude:0,unit:'PT'},spaceBelow:{magnitude:6,unit:'PT'}},fields:'alignment,lineSpacing,spaceAbove,spaceBelow'}});\nfunction setParagraphStyle(p,style,fields) {\n  if(!p) return;\n  requests.push({updateParagraphStyle:{range:{startIndex:p.start,endIndex:p.end},paragraphStyle:style,fields}});\n}\nconst dearForSpacing=findParagraph(/^\\s*Dear\\s+(Sir|Madam)\\s*,?/i);\nconst subjectForSpacing=findParagraph(/^\\s*RE\\s*:/i);\nconst emailParagraph=recipient.find(p=>/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(p.text));\n// Keep recipient address lines tightly grouped; only the email line gets the section gap.\nfor(const p of recipient) setParagraphStyle(p,{spaceBelow:{magnitude:0,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(emailParagraph,{spaceBelow:{magnitude:12,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(dearForSpacing,{spaceBelow:{magnitude:12,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(subjectForSpacing,{\n  spaceBelow:{magnitude:12,unit:'PT'},\n  indentFirstLine:{magnitude:0,unit:'PT'},\n  indentStart:{magnitude:36,unit:'PT'}\n},'spaceBelow,indentFirstLine,indentStart');\n// Body paragraphs: 8pt after each paragraph, 1.15 line spacing, and no paragraph splitting.\nrequests.push({updateParagraphStyle:{\n  range:{startIndex:opening.start,endIndex:closing.end},\n  paragraphStyle:{\n    alignment:'JUSTIFIED',\n    lineSpacing:115,\n    spaceAbove:{magnitude:0,unit:'PT'},\n    spaceBelow:{magnitude:8,unit:'PT'},\n    keepLinesTogether:true\n  },\n  fields:'alignment,lineSpacing,spaceAbove,spaceBelow,keepLinesTogether'\n}});\n// Normalize the recipient city to uppercase without changing its character count or position.\nif(city && city.text.trim()!=='NAIROBI') {\n  requests.push({replaceAllText:{\n    containsText:{text:city.text.trim(),matchCase:true},\n    replaceText:'NAIROBI'\n  }});\n}\nif(city) addStyle(city,city.text.trim(),{bold:true,underline:true});\nfunction addStyle(p,needle,style,occurrence='first') {\n  if (!p || !needle) return;\n  let from=0, at=-1;\n  if (occurrence==='all') {\n    while ((at=p.text.indexOf(needle,from))!==-1) {\n      requests.push({updateTextStyle:{range:{startIndex:p.start+at,endIndex:p.start+at+needle.length},textStyle:style,fields:Object.keys(style).join(',')}});\n      from=at+needle.length;\n    }\n  } else {\n    at=p.text.indexOf(needle);\n    if(at>=0) requests.push({updateTextStyle:{range:{startIndex:p.start+at,endIndex:p.start+at+needle.length},textStyle:style,fields:Object.keys(style).join(',')}});\n  }\n}\nfunction addRegexStyle(p,rx,style) {\n  if(!p) return;\n  const m=rx.exec(p.text);\n  if(m) addStyle(p,m[0],style);\n}\n// Reference labels remain regular; only the values are bold.\nconst headerText=header.text;\nconst ourRef=headerText.match(/OUR\\s+REF\\s*:\\s*(.*?)(?=\\s+YOUR\\s+REF\\s*:|$)/i)?.[1]?.trim();\nconst yourRef=headerText.match(/YOUR\\s+REF\\s*:\\s*(.*?)(?=\\s+DATE\\s*:|$)/i)?.[1]?.trim();\nconst date=headerText.match(/DATE\\s*:\\s*([^\\r\\n]*)/i)?.[1]?.trim();\nif(ourRef) addStyle(header,ourRef,{bold:true});\nif(yourRef) addStyle(header,yourRef,{bold:true});\nif(date) {\n  addStyle(header,date,{bold:true,underline:true});\n  const ordinal=date.match(/\\b\\d{1,2}(st|nd|rd|th)\\b/i);\n  if(ordinal) {\n    const suffix=ordinal[1];\n    const start=headerText.indexOf(ordinal[0])+ordinal[0].length-suffix.length;\n    requests.push({updateTextStyle:{range:{startIndex:header.start+start,endIndex:header.start+start+suffix.length},textStyle:{fontSize:{magnitude:8,unit:'PT'},baselineOffset:'SUPERSCRIPT'},fields:'fontSize,baselineOffset'}});\n  }\n}\n// Recipient block: city bold only; email blue and underlined.\nfor(const p of recipient) {\n  const email=p.text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)?.[0];\n  if(email) addStyle(p,email,{underline:true,foregroundColor:{color:{rgbColor:{red:0.12,green:0.32,blue:0.68}}}});\n}\nif(city) addStyle(city,city.text.trim(),{bold:true});\nconst emailAlreadyPresent=emailValue && valid.some(p=>p.text.includes(emailValue));\nif(emailValue && !emailAlreadyPresent && city) {\n  const emailLine='Email: '+emailValue+'\\n';\n  requests.push({insertText:{location:{index:city.end},text:emailLine}});\n  const emailStart=city.end+'Email: '.length;\n  requests.push({updateTextStyle:{range:{startIndex:emailStart,endIndex:emailStart+emailValue.length},textStyle:{underline:true,foregroundColor:{color:{rgbColor:{red:0.12,green:0.32,blue:0.68}}}},fields:'underline,foregroundColor'}});\n}\n// Superscript ordinal suffixes in the recipient address, e.g. 7TH FLOOR.\nfor(const p of recipient) {\n  const re=/\\b\\d{1,2}(st|nd|rd|th)\\b/gi; let m;\n  while((m=re.exec(p.text))!==null) {\n    const suffix=m[1], start=m.index+m[0].length-suffix.length;\n    requests.push({updateTextStyle:{range:{startIndex:p.start+start,endIndex:p.start+start+suffix.length},textStyle:{fontSize:{magnitude:8,unit:'PT'},baselineOffset:'SUPERSCRIPT'},fields:'fontSize,baselineOffset'}});\n  }\n}\n// Subject: RE: stays regular; subject words are uppercase and bold, with a 36pt tab stop and a bottom rule.\nconst subject=findParagraph(/^\\s*RE\\s*:/i);\nif(subject) {\n  const original=subject.text.trim();\n  const m=original.match(/^\\s*RE\\s*:\\s*(.*)$/i);\n  if(m) {\n    const subjectValue=m[1].trim();\n    const replacement='RE:'+String.fromCharCode(9)+subjectValue.toUpperCase();\n    if(original!==replacement) requests.unshift({replaceAllText:{containsText:{text:original,matchCase:true},replaceText:replacement}});\n    const prefixLength=4; // \"RE:\" plus one separator; tab replacement preserves the same character count.\n    const valueLength=subjectValue.length;\n    if(valueLength) requests.push({updateTextStyle:{range:{startIndex:subject.start+prefixLength,endIndex:subject.start+prefixLength+valueLength},textStyle:{bold:true},fields:'bold'}});\n    requests.push({updateParagraphStyle:{range:{startIndex:subject.start,endIndex:subject.end},paragraphStyle:{borderBottom:{color:{color:{rgbColor:{red:0,green:0,blue:0}}},width:{magnitude:1.25,unit:'PT'},padding:{magnitude:4,unit:'PT'},dashStyle:'SOLID'},spaceBelow:{magnitude:12,unit:'PT'}},fields:'borderBottom,spaceBelow'}});\n  }\n}\n// Client name only, in the \"We act for...\" paragraph.\nconst clientPara=findParagraph(/We act for the above-named/i);\nif(clientPara) {\n  const m=clientPara.text.match(/We act for the above-named\\s+(.+?)(?:,\\s*hereinafter|\\s+hereinafter)/i);\n  if(m) addStyle(clientPara,m[1].trim(),{bold:true});\n}\n// Match the reference PDF: bold \"immediate\" only in the formal demand paragraph, not every use.\nconst demand=findParagraph(/Our instructions are therefore to demand/i);\nif(demand) addRegexStyle(demand,/\\bimmediate\\b/i,{bold:true});\n// The protective-notice paragraph remains regular in the reference PDF.\nconst deadline=valid.find(p=>/within\\s+Seven\\s*\\(\\s*7\\s*\\)\\s*days/i.test(p.text));\nif(deadline) addRegexStyle(deadline,/Seven\\s*\\(\\s*7\\s*\\)\\s*days/i,{bold:true});\n// The advocate's name and firm line are bold; \"Yours faithfully\" and \"Cc: Client\" remain regular.\nfor(const p of valid) {\n  if(/PENSTERN\\s+KATHUURE/i.test(p.text) && !/^\\s*FOR:/i.test(p.text)) addRegexStyle(p,/PENSTERN\\s+KATHUURE/i,{bold:true});\n  if(/FOR:\\s*PENSTERN\\s+KATHUURE\\s*&\\s*CO\\s+ADVOCATES/i.test(p.text)) addRegexStyle(p,/FOR:\\s*PENSTERN\\s+KATHUURE\\s*&\\s*CO\\s+ADVOCATES/i,{bold:true});\n}\nconst signatureBlockParagraphs=valid.filter(p =>\n  /Yours\\s+faithfully\\s*,/i.test(p.text) ||\n  /PENSTERN\\s+KATHUURE/i.test(p.text) ||\n  /FOR:\\s*PENSTERN\\s+KATHUURE\\s*&\\s*CO\\s+ADVOCATES/i.test(p.text) ||\n  p.hasInlineImage\n);\nfor(const p of signatureBlockParagraphs) {\n  requests.push({updateParagraphStyle:{\n    range:{startIndex:p.start,endIndex:p.end},\n    paragraphStyle:{keepWithNext:true,keepLinesTogether:true},\n    fields:'keepWithNext,keepLinesTogether'\n  }});\n}\n\nconst emptyParagraphs=valid.filter(p=>p.start>=header.start && p.end<=endIndex && !p.hasInlineImage && p.text.replace(/[\\r\\n]/g,'').trim()==='');\nconst deleteRanges=emptyParagraphs.map(p=>({startIndex:p.start,endIndex:p.end,kind:'internal-empty'}));\nconst bodyEnd=Math.max(...valid.map(p=>p.end));\nconst trailingStart=cc ? cc.end : endIndex;\nconst trailingEnd=bodyEnd-1;\nlet removedTrailingRange=null;\nif(cc && trailingEnd>trailingStart) {\n  deleteRanges.push({startIndex:trailingStart,endIndex:trailingEnd,kind:'after-cc'});\n  removedTrailingRange={startIndex:trailingStart,endIndex:trailingEnd};\n}\ndeleteRanges.sort((a,b)=>b.startIndex-a.startIndex);\nfor(const r of deleteRanges) requests.push({deleteContentRange:{range:{startIndex:r.startIndex,endIndex:r.endIndex}}});\nreturn [{json:{requests,documentId:doc.documentId,removedEmptyParagraphs:emptyParagraphs.length,removedTrailingRange,formattingRequestCount:requests.length,formattingSummary:'0.85-inch left/right margins; body 6pt below and 1.15 line spacing; 10pt below recipient email, salutation, subject and opening; 36pt hanging subject indent; trailing blank lines removed after Cc: Client; deletions applied in descending index order.'}}];"
       },
+      "id": "102ff850-437f-491a-8d55-65b0919f7089",
       "name": "Build Draft Formatting Requests",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1952,
-        -528
+        1936,
+        -736
       ]
     },
     {
@@ -447,12 +476,13 @@
           "response": {}
         }
       },
+      "id": "5a3923c6-ba29-4045-b463-d6f0f01ce4c9",
       "name": "Apply Draft Google Docs Formatting",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2176,
-        -528
+        2160,
+        -736
       ]
     },
     {
@@ -461,23 +491,25 @@
         "documentURL": "={{ $('Copy Signed Letterhead Template').first().json.id }}",
         "simple": false
       },
+      "id": "23b7ab97-9eea-4da8-be01-204912a3a334",
       "name": "Read Signed Letter for Formatting",
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
       "position": [
-        4160,
-        -400
+        4128,
+        -432
       ]
     },
     {
       "parameters": {
-        "jsCode": "const doc = $json;\nconst content = doc.body?.content || doc.document?.body?.content || [];\nconst paragraphs = [];\nfunction walk(elements) {\n  for (const el of elements || []) {\n    if (el.paragraph?.elements) {\n      const text = el.paragraph.elements.map(x => x.textRun?.content || '').join('');\n      const hasInlineImage = el.paragraph.elements.some(x => !!x.inlineObjectElement);\n      paragraphs.push({text, start: el.startIndex, end: el.endIndex, hasInlineImage});\n    }\n    if (el.table?.tableRows) for (const row of el.table.tableRows) for (const cell of row.tableCells || []) walk(cell.content || []);\n  }\n}\nwalk(content);\nconst valid = paragraphs.filter(p => typeof p.start === 'number' && typeof p.end === 'number' && p.end > p.start);\nconst findParagraph = rx => valid.find(p => rx.test(p.text));\nconst header = findParagraph(/OUR\\s+REF\\s*:/i);\nconst opening = findParagraph(/The above matter refers,/i);\nconst closing = findParagraph(/costs and consequences thereof\\./i);\nif (!header || !opening || !closing) throw new Error('Required letter landmarks not found. Formatting stopped to avoid changing the wrong document content.');\nconst cc = valid.find(p => /^\\s*Cc\\s*:\\s*Client\\s*$/i.test(p.text.trim()));\nconst endIndex = cc?.end || closing.end;\n// Initialize these before the spacing section references them.\nconst dearParagraph = findParagraph(/^\\s*Dear\\b/i);\nconst recipient = dearParagraph ? valid.filter(p => p.start > header.start && p.end <= dearParagraph.start && p.text.trim()) : [];\nconst intake = $('Normalize Intake').first().json.intake || {};\nconst suppliedEmail = Object.entries(intake).find(([k,v]) => /recipient.*email|email.*recipient/i.test(k) && String(v || '').trim())?.[1]\n  || Object.entries(intake).find(([k,v]) => /email/i.test(k) && String(v || '').trim())?.[1] || '';\nconst emailValue = String(suppliedEmail).trim();\nconst city = [...recipient].reverse().find(p => /^NAIROBI$/i.test(p.text.trim())) || [...recipient].reverse().find(p => /^[A-Z][A-Z .'-]{2,}$/.test(p.text.trim()));\nconst requests = [];\nrequests.push({updateDocumentStyle:{documentStyle:{marginLeft:{magnitude:61.2,unit:'PT'},marginRight:{magnitude:61.2,unit:'PT'}},fields:'marginLeft,marginRight'}});\nconst wholeLetter = {startIndex:header.start,endIndex};\nrequests.push({updateTextStyle:{range:wholeLetter,textStyle:{weightedFontFamily:{fontFamily:'Times New Roman'},fontSize:{magnitude:12,unit:'PT'}},fields:'weightedFontFamily,fontSize'}});\nrequests.push({updateParagraphStyle:{range:wholeLetter,paragraphStyle:{lineSpacing:115,spaceAbove:{magnitude:0,unit:'PT'},spaceBelow:{magnitude:6,unit:'PT'}},fields:'lineSpacing,spaceAbove,spaceBelow'}});\nrequests.push({updateParagraphStyle:{range:{startIndex:opening.start,endIndex:closing.end},paragraphStyle:{alignment:'JUSTIFIED',lineSpacing:115,spaceAbove:{magnitude:0,unit:'PT'},spaceBelow:{magnitude:6,unit:'PT'}},fields:'alignment,lineSpacing,spaceAbove,spaceBelow'}});\nfunction setParagraphStyle(p,style,fields) {\n  if(!p) return;\n  requests.push({updateParagraphStyle:{range:{startIndex:p.start,endIndex:p.end},paragraphStyle:style,fields}});\n}\nconst dearForSpacing=findParagraph(/^\\s*Dear\\s+(Sir|Madam)\\s*,?/i);\nconst subjectForSpacing=findParagraph(/^\\s*RE\\s*:/i);\nconst emailParagraph=recipient.find(p=>/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(p.text));\n// Keep recipient address lines tightly grouped; only the email line gets the section gap.\nfor(const p of recipient) setParagraphStyle(p,{spaceBelow:{magnitude:0,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(emailParagraph,{spaceBelow:{magnitude:12,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(dearForSpacing,{spaceBelow:{magnitude:12,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(subjectForSpacing,{\n  spaceBelow:{magnitude:12,unit:'PT'},\n  indentFirstLine:{magnitude:0,unit:'PT'},\n  indentStart:{magnitude:36,unit:'PT'}\n},'spaceBelow,indentFirstLine,indentStart');\n// Body paragraphs: 8pt after each paragraph, 1.15 line spacing, and no paragraph splitting.\nrequests.push({updateParagraphStyle:{\n  range:{startIndex:opening.start,endIndex:closing.end},\n  paragraphStyle:{\n    alignment:'JUSTIFIED',\n    lineSpacing:115,\n    spaceAbove:{magnitude:0,unit:'PT'},\n    spaceBelow:{magnitude:8,unit:'PT'},\n    keepLinesTogether:true\n  },\n  fields:'alignment,lineSpacing,spaceAbove,spaceBelow,keepLinesTogether'\n}});\n// Normalize the recipient city to uppercase without changing its character count or position.\nif(city && city.text.trim()!=='NAIROBI') {\n  requests.push({replaceAllText:{\n    containsText:{text:city.text.trim(),matchCase:true},\n    replaceText:'NAIROBI'\n  }});\n}\nif(city) addStyle(city,city.text.trim(),{bold:true,underline:true});\nfunction addStyle(p,needle,style,occurrence='first') {\n  if (!p || !needle) return;\n  let from=0, at=-1;\n  if (occurrence==='all') {\n    while ((at=p.text.indexOf(needle,from))!==-1) {\n      requests.push({updateTextStyle:{range:{startIndex:p.start+at,endIndex:p.start+at+needle.length},textStyle:style,fields:Object.keys(style).join(',')}});\n      from=at+needle.length;\n    }\n  } else {\n    at=p.text.indexOf(needle);\n    if(at>=0) requests.push({updateTextStyle:{range:{startIndex:p.start+at,endIndex:p.start+at+needle.length},textStyle:style,fields:Object.keys(style).join(',')}});\n  }\n}\nfunction addRegexStyle(p,rx,style) {\n  if(!p) return;\n  const m=rx.exec(p.text);\n  if(m) addStyle(p,m[0],style);\n}\n// Reference labels remain regular; only the values are bold.\nconst headerText=header.text;\nconst ourRef=headerText.match(/OUR\\s+REF\\s*:\\s*(.*?)(?=\\s+YOUR\\s+REF\\s*:|$)/i)?.[1]?.trim();\nconst yourRef=headerText.match(/YOUR\\s+REF\\s*:\\s*(.*?)(?=\\s+DATE\\s*:|$)/i)?.[1]?.trim();\nconst date=headerText.match(/DATE\\s*:\\s*([^\\r\\n]*)/i)?.[1]?.trim();\nif(ourRef) addStyle(header,ourRef,{bold:true});\nif(yourRef) addStyle(header,yourRef,{bold:true});\nif(date) {\n  addStyle(header,date,{bold:true,underline:true});\n  const ordinal=date.match(/\\b\\d{1,2}(st|nd|rd|th)\\b/i);\n  if(ordinal) {\n    const suffix=ordinal[1];\n    const start=headerText.indexOf(ordinal[0])+ordinal[0].length-suffix.length;\n    requests.push({updateTextStyle:{range:{startIndex:header.start+start,endIndex:header.start+start+suffix.length},textStyle:{fontSize:{magnitude:8,unit:'PT'},baselineOffset:'SUPERSCRIPT'},fields:'fontSize,baselineOffset'}});\n  }\n}\n// Recipient block: city bold only; email blue and underlined.\nfor(const p of recipient) {\n  const email=p.text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)?.[0];\n  if(email) addStyle(p,email,{underline:true,foregroundColor:{color:{rgbColor:{red:0.12,green:0.32,blue:0.68}}}});\n}\nif(city) addStyle(city,city.text.trim(),{bold:true});\nconst emailAlreadyPresent=emailValue && valid.some(p=>p.text.includes(emailValue));\nif(emailValue && !emailAlreadyPresent && city) {\n  const emailLine='Email: '+emailValue+'\\n';\n  requests.push({insertText:{location:{index:city.end},text:emailLine}});\n  const emailStart=city.end+'Email: '.length;\n  requests.push({updateTextStyle:{range:{startIndex:emailStart,endIndex:emailStart+emailValue.length},textStyle:{underline:true,foregroundColor:{color:{rgbColor:{red:0.12,green:0.32,blue:0.68}}}},fields:'underline,foregroundColor'}});\n}\n// Superscript ordinal suffixes in the recipient address, e.g. 7TH FLOOR.\nfor(const p of recipient) {\n  const re=/\\b\\d{1,2}(st|nd|rd|th)\\b/gi; let m;\n  while((m=re.exec(p.text))!==null) {\n    const suffix=m[1], start=m.index+m[0].length-suffix.length;\n    requests.push({updateTextStyle:{range:{startIndex:p.start+start,endIndex:p.start+start+suffix.length},textStyle:{fontSize:{magnitude:8,unit:'PT'},baselineOffset:'SUPERSCRIPT'},fields:'fontSize,baselineOffset'}});\n  }\n}\n// Subject: RE: stays regular; subject words are uppercase and bold, with a 36pt tab stop and a bottom rule.\nconst subject=findParagraph(/^\\s*RE\\s*:/i);\nif(subject) {\n  const original=subject.text.trim();\n  const m=original.match(/^\\s*RE\\s*:\\s*(.*)$/i);\n  if(m) {\n    const subjectValue=m[1].trim();\n    const replacement='RE:'+String.fromCharCode(9)+subjectValue.toUpperCase();\n    if(original!==replacement) requests.unshift({replaceAllText:{containsText:{text:original,matchCase:true},replaceText:replacement}});\n    const prefixLength=4; // \"RE:\" plus one separator; tab replacement preserves the same character count.\n    const valueLength=subjectValue.length;\n    if(valueLength) requests.push({updateTextStyle:{range:{startIndex:subject.start+prefixLength,endIndex:subject.start+prefixLength+valueLength},textStyle:{bold:true},fields:'bold'}});\n    requests.push({updateParagraphStyle:{range:{startIndex:subject.start,endIndex:subject.end},paragraphStyle:{borderBottom:{color:{color:{rgbColor:{red:0,green:0,blue:0}}},width:{magnitude:1.25,unit:'PT'},padding:{magnitude:4,unit:'PT'},dashStyle:'SOLID'},spaceBelow:{magnitude:12,unit:'PT'}},fields:'borderBottom,spaceBelow'}});\n  }\n}\n// Client name only, in the \"We act for...\" paragraph.\nconst clientPara=findParagraph(/We act for the above-named/i);\nif(clientPara) {\n  const m=clientPara.text.match(/We act for the above-named\\s+(.+?)(?:,\\s*hereinafter|\\s+hereinafter)/i);\n  if(m) addStyle(clientPara,m[1].trim(),{bold:true});\n}\n// Match the reference PDF: bold \"immediate\" only in the formal demand paragraph, not every use.\nconst demand=findParagraph(/Our instructions are therefore to demand/i);\nif(demand) addRegexStyle(demand,/\\bimmediate\\b/i,{bold:true});\n// The protective-notice paragraph remains regular in the reference PDF.\nconst deadline=valid.find(p=>/within\\s+Seven\\s*\\(\\s*7\\s*\\)\\s*days/i.test(p.text));\nif(deadline) addRegexStyle(deadline,/Seven\\s*\\(\\s*7\\s*\\)\\s*days/i,{bold:true});\n// The advocate's name and firm line are bold; \"Yours faithfully\" and \"Cc: Client\" remain regular.\nfor(const p of valid) {\n  if(/ADVOCATE\\s+NAME/i.test(p.text) && !/^\\s*FOR:/i.test(p.text)) addRegexStyle(p,/ADVOCATE\\s+NAME/i,{bold:true});\n  if(/FOR:\\s*ADVOCATE\\s+NAME\\s*&\\s*CO\\s+ADVOCATES/i.test(p.text)) addRegexStyle(p,/FOR:\\s*ADVOCATE\\s+NAME\\s*&\\s*CO\\s+ADVOCATES/i,{bold:true});\n}\nconst signatureBlockParagraphs=valid.filter(p =>\n  /Yours\\s+faithfully\\s*,/i.test(p.text) ||\n  /ADVOCATE\\s+NAME/i.test(p.text) ||\n  /FOR:\\s*ADVOCATE\\s+NAME\\s*&\\s*CO\\s+ADVOCATES/i.test(p.text) ||\n  p.hasInlineImage\n);\nfor(const p of signatureBlockParagraphs) {\n  requests.push({updateParagraphStyle:{\n    range:{startIndex:p.start,endIndex:p.end},\n    paragraphStyle:{keepWithNext:true,keepLinesTogether:true},\n    fields:'keepWithNext,keepLinesTogether'\n  }});\n}\n\nconst emptyParagraphs=valid.filter(p=>p.start>=header.start && p.end<=endIndex && !p.hasInlineImage && p.text.replace(/[\\r\\n]/g,'').trim()==='');\nconst deleteRanges=emptyParagraphs.map(p=>({startIndex:p.start,endIndex:p.end,kind:'internal-empty'}));\nconst bodyEnd=Math.max(...valid.map(p=>p.end));\nconst trailingStart=cc ? cc.end : endIndex;\nconst trailingEnd=bodyEnd-1;\nlet removedTrailingRange=null;\nif(cc && trailingEnd>trailingStart) {\n  deleteRanges.push({startIndex:trailingStart,endIndex:trailingEnd,kind:'after-cc'});\n  removedTrailingRange={startIndex:trailingStart,endIndex:trailingEnd};\n}\ndeleteRanges.sort((a,b)=>b.startIndex-a.startIndex);\nfor(const r of deleteRanges) requests.push({deleteContentRange:{range:{startIndex:r.startIndex,endIndex:r.endIndex}}});\nreturn [{json:{requests,documentId:doc.documentId,removedEmptyParagraphs:emptyParagraphs.length,removedTrailingRange,formattingRequestCount:requests.length,formattingSummary:'0.85-inch left/right margins; body 6pt below and 1.15 line spacing; 10pt below recipient email, salutation, subject and opening; 36pt hanging subject indent; trailing blank lines removed after Cc: Client; deletions applied in descending index order.'}}];"
+        "jsCode": "const doc = $json;\nconst content = doc.body?.content || doc.document?.body?.content || [];\nconst paragraphs = [];\nfunction walk(elements) {\n  for (const el of elements || []) {\n    if (el.paragraph?.elements) {\n      const text = el.paragraph.elements.map(x => x.textRun?.content || '').join('');\n      const hasInlineImage = el.paragraph.elements.some(x => !!x.inlineObjectElement);\n      paragraphs.push({text, start: el.startIndex, end: el.endIndex, hasInlineImage});\n    }\n    if (el.table?.tableRows) for (const row of el.table.tableRows) for (const cell of row.tableCells || []) walk(cell.content || []);\n  }\n}\nwalk(content);\nconst valid = paragraphs.filter(p => typeof p.start === 'number' && typeof p.end === 'number' && p.end > p.start);\nconst findParagraph = rx => valid.find(p => rx.test(p.text));\nconst header = findParagraph(/OUR\\s+REF\\s*:/i);\nconst opening = findParagraph(/The above matter refers,/i);\nconst closing = findParagraph(/costs and consequences thereof\\./i);\nif (!header || !opening || !closing) throw new Error('Required letter landmarks not found. Formatting stopped to avoid changing the wrong document content.');\nconst cc = valid.find(p => /^\\s*Cc\\s*:\\s*Client\\s*$/i.test(p.text.trim()));\nconst endIndex = cc?.end || closing.end;\n// Initialize these before the spacing section references them.\nconst dearParagraph = findParagraph(/^\\s*Dear\\b/i);\nconst recipient = dearParagraph ? valid.filter(p => p.start > header.start && p.end <= dearParagraph.start && p.text.trim()) : [];\nconst intake = $('Normalize Intake').first().json.intake || {};\nconst suppliedEmail = Object.entries(intake).find(([k,v]) => /recipient.*email|email.*recipient/i.test(k) && String(v || '').trim())?.[1]\n  || Object.entries(intake).find(([k,v]) => /email/i.test(k) && String(v || '').trim())?.[1] || '';\nconst emailValue = String(suppliedEmail).trim();\nconst city = [...recipient].reverse().find(p => /^NAIROBI$/i.test(p.text.trim())) || [...recipient].reverse().find(p => /^[A-Z][A-Z .'-]{2,}$/.test(p.text.trim()));\nconst requests = [];\nrequests.push({updateDocumentStyle:{documentStyle:{marginLeft:{magnitude:61.2,unit:'PT'},marginRight:{magnitude:61.2,unit:'PT'}},fields:'marginLeft,marginRight'}});\nconst wholeLetter = {startIndex:header.start,endIndex};\nrequests.push({updateTextStyle:{range:wholeLetter,textStyle:{weightedFontFamily:{fontFamily:'Times New Roman'},fontSize:{magnitude:12,unit:'PT'}},fields:'weightedFontFamily,fontSize'}});\nrequests.push({updateParagraphStyle:{range:wholeLetter,paragraphStyle:{lineSpacing:115,spaceAbove:{magnitude:0,unit:'PT'},spaceBelow:{magnitude:6,unit:'PT'}},fields:'lineSpacing,spaceAbove,spaceBelow'}});\nrequests.push({updateParagraphStyle:{range:{startIndex:opening.start,endIndex:closing.end},paragraphStyle:{alignment:'JUSTIFIED',lineSpacing:115,spaceAbove:{magnitude:0,unit:'PT'},spaceBelow:{magnitude:6,unit:'PT'}},fields:'alignment,lineSpacing,spaceAbove,spaceBelow'}});\nfunction setParagraphStyle(p,style,fields) {\n  if(!p) return;\n  requests.push({updateParagraphStyle:{range:{startIndex:p.start,endIndex:p.end},paragraphStyle:style,fields}});\n}\nconst dearForSpacing=findParagraph(/^\\s*Dear\\s+(Sir|Madam)\\s*,?/i);\nconst subjectForSpacing=findParagraph(/^\\s*RE\\s*:/i);\nconst emailParagraph=recipient.find(p=>/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(p.text));\n// Keep recipient address lines tightly grouped; only the email line gets the section gap.\nfor(const p of recipient) setParagraphStyle(p,{spaceBelow:{magnitude:0,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(emailParagraph,{spaceBelow:{magnitude:12,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(dearForSpacing,{spaceBelow:{magnitude:12,unit:'PT'}},'spaceBelow');\nsetParagraphStyle(subjectForSpacing,{\n  spaceBelow:{magnitude:12,unit:'PT'},\n  indentFirstLine:{magnitude:0,unit:'PT'},\n  indentStart:{magnitude:36,unit:'PT'}\n},'spaceBelow,indentFirstLine,indentStart');\n// Body paragraphs: 8pt after each paragraph, 1.15 line spacing, and no paragraph splitting.\nrequests.push({updateParagraphStyle:{\n  range:{startIndex:opening.start,endIndex:closing.end},\n  paragraphStyle:{\n    alignment:'JUSTIFIED',\n    lineSpacing:115,\n    spaceAbove:{magnitude:0,unit:'PT'},\n    spaceBelow:{magnitude:8,unit:'PT'},\n    keepLinesTogether:true\n  },\n  fields:'alignment,lineSpacing,spaceAbove,spaceBelow,keepLinesTogether'\n}});\n// Normalize the recipient city to uppercase without changing its character count or position.\nif(city && city.text.trim()!=='NAIROBI') {\n  requests.push({replaceAllText:{\n    containsText:{text:city.text.trim(),matchCase:true},\n    replaceText:'NAIROBI'\n  }});\n}\nif(city) addStyle(city,city.text.trim(),{bold:true,underline:true});\nfunction addStyle(p,needle,style,occurrence='first') {\n  if (!p || !needle) return;\n  let from=0, at=-1;\n  if (occurrence==='all') {\n    while ((at=p.text.indexOf(needle,from))!==-1) {\n      requests.push({updateTextStyle:{range:{startIndex:p.start+at,endIndex:p.start+at+needle.length},textStyle:style,fields:Object.keys(style).join(',')}});\n      from=at+needle.length;\n    }\n  } else {\n    at=p.text.indexOf(needle);\n    if(at>=0) requests.push({updateTextStyle:{range:{startIndex:p.start+at,endIndex:p.start+at+needle.length},textStyle:style,fields:Object.keys(style).join(',')}});\n  }\n}\nfunction addRegexStyle(p,rx,style) {\n  if(!p) return;\n  const m=rx.exec(p.text);\n  if(m) addStyle(p,m[0],style);\n}\n// Reference labels remain regular; only the values are bold.\nconst headerText=header.text;\nconst ourRef=headerText.match(/OUR\\s+REF\\s*:\\s*(.*?)(?=\\s+YOUR\\s+REF\\s*:|$)/i)?.[1]?.trim();\nconst yourRef=headerText.match(/YOUR\\s+REF\\s*:\\s*(.*?)(?=\\s+DATE\\s*:|$)/i)?.[1]?.trim();\nconst date=headerText.match(/DATE\\s*:\\s*([^\\r\\n]*)/i)?.[1]?.trim();\nif(ourRef) addStyle(header,ourRef,{bold:true});\nif(yourRef) addStyle(header,yourRef,{bold:true});\nif(date) {\n  addStyle(header,date,{bold:true,underline:true});\n  const ordinal=date.match(/\\b\\d{1,2}(st|nd|rd|th)\\b/i);\n  if(ordinal) {\n    const suffix=ordinal[1];\n    const start=headerText.indexOf(ordinal[0])+ordinal[0].length-suffix.length;\n    requests.push({updateTextStyle:{range:{startIndex:header.start+start,endIndex:header.start+start+suffix.length},textStyle:{fontSize:{magnitude:8,unit:'PT'},baselineOffset:'SUPERSCRIPT'},fields:'fontSize,baselineOffset'}});\n  }\n}\n// Recipient block: city bold only; email blue and underlined.\nfor(const p of recipient) {\n  const email=p.text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)?.[0];\n  if(email) addStyle(p,email,{underline:true,foregroundColor:{color:{rgbColor:{red:0.12,green:0.32,blue:0.68}}}});\n}\nif(city) addStyle(city,city.text.trim(),{bold:true});\nconst emailAlreadyPresent=emailValue && valid.some(p=>p.text.includes(emailValue));\nif(emailValue && !emailAlreadyPresent && city) {\n  const emailLine='Email: '+emailValue+'\\n';\n  requests.push({insertText:{location:{index:city.end},text:emailLine}});\n  const emailStart=city.end+'Email: '.length;\n  requests.push({updateTextStyle:{range:{startIndex:emailStart,endIndex:emailStart+emailValue.length},textStyle:{underline:true,foregroundColor:{color:{rgbColor:{red:0.12,green:0.32,blue:0.68}}}},fields:'underline,foregroundColor'}});\n}\n// Superscript ordinal suffixes in the recipient address, e.g. 7TH FLOOR.\nfor(const p of recipient) {\n  const re=/\\b\\d{1,2}(st|nd|rd|th)\\b/gi; let m;\n  while((m=re.exec(p.text))!==null) {\n    const suffix=m[1], start=m.index+m[0].length-suffix.length;\n    requests.push({updateTextStyle:{range:{startIndex:p.start+start,endIndex:p.start+start+suffix.length},textStyle:{fontSize:{magnitude:8,unit:'PT'},baselineOffset:'SUPERSCRIPT'},fields:'fontSize,baselineOffset'}});\n  }\n}\n// Subject: RE: stays regular; subject words are uppercase and bold, with a 36pt tab stop and a bottom rule.\nconst subject=findParagraph(/^\\s*RE\\s*:/i);\nif(subject) {\n  const original=subject.text.trim();\n  const m=original.match(/^\\s*RE\\s*:\\s*(.*)$/i);\n  if(m) {\n    const subjectValue=m[1].trim();\n    const replacement='RE:'+String.fromCharCode(9)+subjectValue.toUpperCase();\n    if(original!==replacement) requests.unshift({replaceAllText:{containsText:{text:original,matchCase:true},replaceText:replacement}});\n    const prefixLength=4; // \"RE:\" plus one separator; tab replacement preserves the same character count.\n    const valueLength=subjectValue.length;\n    if(valueLength) requests.push({updateTextStyle:{range:{startIndex:subject.start+prefixLength,endIndex:subject.start+prefixLength+valueLength},textStyle:{bold:true},fields:'bold'}});\n    requests.push({updateParagraphStyle:{range:{startIndex:subject.start,endIndex:subject.end},paragraphStyle:{borderBottom:{color:{color:{rgbColor:{red:0,green:0,blue:0}}},width:{magnitude:1.25,unit:'PT'},padding:{magnitude:4,unit:'PT'},dashStyle:'SOLID'},spaceBelow:{magnitude:12,unit:'PT'}},fields:'borderBottom,spaceBelow'}});\n  }\n}\n// Client name only, in the \"We act for...\" paragraph.\nconst clientPara=findParagraph(/We act for the above-named/i);\nif(clientPara) {\n  const m=clientPara.text.match(/We act for the above-named\\s+(.+?)(?:,\\s*hereinafter|\\s+hereinafter)/i);\n  if(m) addStyle(clientPara,m[1].trim(),{bold:true});\n}\n// Match the reference PDF: bold \"immediate\" only in the formal demand paragraph, not every use.\nconst demand=findParagraph(/Our instructions are therefore to demand/i);\nif(demand) addRegexStyle(demand,/\\bimmediate\\b/i,{bold:true});\n// The protective-notice paragraph remains regular in the reference PDF.\nconst deadline=valid.find(p=>/within\\s+Seven\\s*\\(\\s*7\\s*\\)\\s*days/i.test(p.text));\nif(deadline) addRegexStyle(deadline,/Seven\\s*\\(\\s*7\\s*\\)\\s*days/i,{bold:true});\n// The advocate's name and firm line are bold; \"Yours faithfully\" and \"Cc: Client\" remain regular.\nfor(const p of valid) {\n  if(/PENSTERN\\s+KATHUURE/i.test(p.text) && !/^\\s*FOR:/i.test(p.text)) addRegexStyle(p,/PENSTERN\\s+KATHUURE/i,{bold:true});\n  if(/FOR:\\s*PENSTERN\\s+KATHUURE\\s*&\\s*CO\\s+ADVOCATES/i.test(p.text)) addRegexStyle(p,/FOR:\\s*PENSTERN\\s+KATHUURE\\s*&\\s*CO\\s+ADVOCATES/i,{bold:true});\n}\nconst signatureBlockParagraphs=valid.filter(p =>\n  /Yours\\s+faithfully\\s*,/i.test(p.text) ||\n  /PENSTERN\\s+KATHUURE/i.test(p.text) ||\n  /FOR:\\s*PENSTERN\\s+KATHUURE\\s*&\\s*CO\\s+ADVOCATES/i.test(p.text) ||\n  p.hasInlineImage\n);\nfor(const p of signatureBlockParagraphs) {\n  requests.push({updateParagraphStyle:{\n    range:{startIndex:p.start,endIndex:p.end},\n    paragraphStyle:{keepWithNext:true,keepLinesTogether:true},\n    fields:'keepWithNext,keepLinesTogether'\n  }});\n}\n\nconst emptyParagraphs=valid.filter(p=>p.start>=header.start && p.end<=endIndex && !p.hasInlineImage && p.text.replace(/[\\r\\n]/g,'').trim()==='');\nconst deleteRanges=emptyParagraphs.map(p=>({startIndex:p.start,endIndex:p.end,kind:'internal-empty'}));\nconst bodyEnd=Math.max(...valid.map(p=>p.end));\nconst trailingStart=cc ? cc.end : endIndex;\nconst trailingEnd=bodyEnd-1;\nlet removedTrailingRange=null;\nif(cc && trailingEnd>trailingStart) {\n  deleteRanges.push({startIndex:trailingStart,endIndex:trailingEnd,kind:'after-cc'});\n  removedTrailingRange={startIndex:trailingStart,endIndex:trailingEnd};\n}\ndeleteRanges.sort((a,b)=>b.startIndex-a.startIndex);\nfor(const r of deleteRanges) requests.push({deleteContentRange:{range:{startIndex:r.startIndex,endIndex:r.endIndex}}});\nreturn [{json:{requests,documentId:doc.documentId,removedEmptyParagraphs:emptyParagraphs.length,removedTrailingRange,formattingRequestCount:requests.length,formattingSummary:'0.85-inch left/right margins; body 6pt below and 1.15 line spacing; 10pt below recipient email, salutation, subject and opening; 36pt hanging subject indent; trailing blank lines removed after Cc: Client; deletions applied in descending index order.'}}];"
       },
+      "id": "6307b6b8-c9c6-4669-b63c-2ed3eb0875c1",
       "name": "Build Signed Formatting Requests",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4384,
+        4352,
         -400
       ]
     },
@@ -494,12 +526,13 @@
           "response": {}
         }
       },
+      "id": "64f07a9f-8a5c-4b8b-888e-6c651c61d503",
       "name": "Apply Signed Google Docs Formatting",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
         4592,
-        -224
+        -304
       ]
     }
   ],
@@ -542,17 +575,6 @@
         [
           {
             "node": "Read Draft Letter for Formatting",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Lawyer Review - Approve or Request Edits": {
-      "main": [
-        [
-          {
-            "node": "Parse Lawyer Decision",
             "type": "main",
             "index": 0
           }
@@ -611,28 +633,6 @@
         [
           {
             "node": "Ask Lawyer for Required Revision Notes",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ask Lawyer for Required Revision Notes": {
-      "main": [
-        [
-          {
-            "node": "Revision Context - Apply Lawyer Comments",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "EXPORT TEST APPROVED DRAFT TO PDF": {
-      "main": [
-        [
-          {
-            "node": "Email Test Draft",
             "type": "main",
             "index": 0
           }
@@ -786,7 +786,7 @@
       "main": [
         [
           {
-            "node": "EXPORT TEST APPROVED DRAFT TO PDF",
+            "node": "Export Approved Demand Letter to PDF",
             "type": "main",
             "index": 0
           }
@@ -803,9 +803,44 @@
           }
         ]
       ]
+    },
+    "Lawyer Review - Approve or Request Edits": {
+      "main": [
+        [
+          {
+            "node": "Parse Lawyer Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Lawyer for Required Revision Notes": {
+      "main": [
+        [
+          {
+            "node": "Revision Context - Apply Lawyer Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export Approved Demand Letter to PDF": {
+      "main": [
+        [
+          {
+            "node": "Email Approved Demand Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
+  "active": false,
   "settings": {
     "executionOrder": "v1"
-  }
+  },
+  "tags": []
 }
