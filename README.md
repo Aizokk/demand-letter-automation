@@ -1,44 +1,21 @@
 # AI Demand Letter Automation
 
-A portfolio demonstration of an AI-assisted demand-letter workflow built with **n8n**, Groq, Tally, Google Docs, Google Drive and Gmail.
+An AI-assisted demand-letter workflow built with **n8n**, Groq, Tally, Google Docs, Google Drive and Gmail.
 
-The project demonstrates how structured intake can be converted into a formal draft, reviewed by a human lawyer, revised when necessary, and prepared for final document generation after approval.
+The creator has deployed and activated a live version of this workflow. This public repository contains a **sanitised, configurable template** for buyers and implementers; it is not a hosted service and is not a one-click deployment.
 
-> **Portfolio/demo project:** This repository contains a sanitised workflow template. It is not legal advice, does not replace a qualified advocate, and is not production-ready without configuration, security review and jurisdiction-specific legal validation.
+> **Legal safeguard:** This is technical automation software, not legal advice. A qualified advocate must independently verify all facts, evidence, amounts, legal grounds, deadlines and final wording, and approve every letter before issue.
 
 ## What it does
 
 1. **Intake:** Receives matter details from a Tally form through an n8n webhook.
 2. **Normalisation:** Converts submitted fields into a consistent intake object and separates supporting-evidence references from the claim narrative.
-3. **AI drafting:** Uses a Groq chat model to draft a demand letter in a configurable formal legal style.
-4. **Document preparation:** Copies a configured Google Docs letterhead template and inserts the draft.
-5. **Human review:** Sends the draft to a designated lawyer for approval or revision instructions.
-6. **Revision loop:** Routes requested changes back through the drafting step and asks for clarification when revision notes are missing.
-7. **Approval and finalisation:** After approval, inserts the approved letter text into a separate signed-template document. A guard checks for the expected sign-off and signature image before continuing.
-8. **Formatting and delivery:** Applies Google Docs formatting, exports a PDF through Google Drive and emails the test output.
-
-## Workflow architecture
-
-The screenshot below shows the n8n workflow canvas for the demand-letter automation. It is included as a visual overview; individual node labels may be small at this scale.
-
-![Demand letter n8n workflow architecture](workflow-architecture.webp)
-
-```mermaid
-flowchart TD
-    A[Tally Intake Webhook] --> B[Normalize Intake]
-    B --> C[AI Draft Demand Letter]
-    C --> D[Prepare Letterhead]
-    D --> E[Create Draft Google Doc]
-    E --> F[Lawyer Review]
-    F --> G{Approved?}
-    G -- Request revisions --> H[Collect Revision Notes]
-    H --> C
-    G -- Approved --> I[Validate Sign-off and Template]
-    I --> J[Insert into Signed Template]
-    J --> K[Apply Document Formatting]
-    K --> L[Export PDF]
-    L --> M[Email Test Output]
-```
+3. **AI drafting:** Uses a Groq chat model to prepare a first draft in a configurable formal legal style.
+4. **Document preparation:** Creates a Google Docs draft using the buyer's own letterhead template.
+5. **Human review:** Sends the draft to an authorised lawyer for approval or revision instructions.
+6. **Revision loop:** Routes requested changes back through drafting and asks for clarification when revision notes are missing.
+7. **Approval and finalisation:** After approval, prepares the approved text in a separate signed-template document. Signature checks are validation guards only; they do not create or authorise a signature.
+8. **Formatting and delivery:** Applies Google Docs formatting, exports a PDF through Google Drive and emails the configured recipient.
 
 ## Technology stack
 
@@ -51,34 +28,54 @@ flowchart TD
 
 ## Repository contents
 
-- `workflow.json` — sanitised n8n workflow export intended as a starting-point template.
+- `workflow.json` — sanitised n8n workflow export intended as a configurable starting point.
+- `workflow-architecture.webp` — visual overview of the workflow.
 
-## Setup
+## Buyer setup
 
-1. Import `workflow.json` into your n8n instance.
+1. Import `workflow.json` into your own n8n instance.
 2. Create and assign your own credentials for Groq, Google Docs, Google Drive and Gmail.
 3. Create your own unsigned letterhead and signed-template Google Docs files.
-4. Replace the template-ID placeholders in the Google Drive copy nodes with your own document IDs.
+4. Replace all template-ID placeholders with IDs of documents you own and control.
 5. Configure the Tally webhook URL and map your own form fields.
-6. Set the lawyer review and test-delivery email addresses to authorised recipients.
-7. Review the AI drafting prompt with a qualified lawyer and adapt it to the applicable jurisdiction.
-8. Run controlled test cases using fictional data and inspect the generated Google Docs and PDFs before enabling any live use.
+6. Configure authorised lawyer-review and final-delivery email addresses.
+7. Configure webhook authentication before accepting public submissions. Tally supports signed webhook requests (Tally-Signature) and custom HTTP headers; verify requests at the receiving endpoint.
+8. Review the AI drafting prompt with a qualified lawyer and adapt it to the applicable jurisdiction.
+9. Restrict n8n editor access, credentials, Tally submissions and generated Drive documents to authorised users. Enable MFA on connected accounts.
+10. Configure execution-data retention and avoid storing unnecessary client matter content in logs.
+11. Run controlled end-to-end tests with fictional data, including approval, revisions, missing revision notes, malformed intake and rejected drafts, before processing real matters.
 
 ## Security and privacy
 
-This public repository intentionally excludes live credentials, OAuth tokens, private Google document IDs, actual letterhead files, scanned signatures, stamps, client information and real correspondence.
+The public repository intentionally excludes live credentials, OAuth tokens, private Google document IDs, actual letterhead files, scanned signatures, stamps, client information and real correspondence.
 
-Use environment-specific credentials and restrict access to intake forms, generated documents and review emails. Do not commit client data, production exports, credentials, webhook secrets or signed legal documents.
+- Never commit credentials, API keys, webhook secrets, client data or production exports.
+- Use HTTPS and authenticated or cryptographically verified webhook requests.
+- Use environment-specific credentials and least-privilege Google access.
+- Enable MFA and restrict n8n editor and Tally access.
+- Keep generated documents in access-controlled Drive folders; do not create public sharing links for client matters.
+- Set execution-data retention and deletion rules appropriate to the firm's privacy obligations.
+- Back up workflow definitions separately from credentials and client data.
+- Establish an incident-response process for accidental disclosure or unauthorised access.
 
 ## Important implementation notes
 
-- Human lawyer approval is a required control before the signed-template branch.
+- Human lawyer approval is required before the final-document branch.
 - The signature-image check is a validation guard; it does not create or authorise a signature.
-- A firm stamp is not included in this demonstration.
-- WhatsApp delivery and production authentication are not implemented.
-- The workflow must be tested against the exact Tally payload, Google Docs templates and Gmail configuration used in the deployment.
-- A qualified lawyer must verify all facts, legal grounds, demands, deadlines and final wording before any letter is issued.
+- A firm stamp must only be applied with the advocate's express authority.
+- WhatsApp delivery is not included in this template.
+- The workflow must be tested against the exact Tally payload, Google Docs templates and Gmail configuration used in the buyer's deployment.
+- AI-generated content may be inaccurate or incomplete. The lawyer remains responsible for verifying facts, legal grounds, demands, deadlines and final wording.
+- n8n, Tally, Groq, Google and other third-party services remain subject to their own terms, pricing and service availability.
+
+## Licence and support
+
+The product's client-services licence permits use, modification, white-labelling and deployment as part of services delivered to the buyer's own clients. It does **not** permit standalone redistribution, sublicensing or resale of the workflow source package.
+
+The seller provides free initial configuration and ongoing reasonable product/setup support within the published support scope. Hosting, API fees, legal review, custom development, bespoke integrations and 24/7 operations are excluded.
 
 ## Status
 
-**Portfolio/testing stage.** The exported workflow is a sanitised starting point, not a verified one-click deployment.
+**Live deployment:** The creator's n8n workflow is active and maintained separately.
+
+**Public template:** Sanitised, configurable release. Buyers must provide their own credentials, document templates, webhook security settings and jurisdiction-specific legal review before production use.
