@@ -76,6 +76,6 @@ The seller provides free initial configuration and ongoing reasonable product/se
 
 ## Status
 
-**Live deployment:** The creator's n8n workflow is active and maintained separately.
+**Creator deployment:** The creator's n8n workflow is deployed and active. Its Tally webhook still requires authentication remediation and verification before it should accept public client submissions.
 
-**Public template:** Sanitised, configurable release. Buyers must provide their own credentials, document templates, webhook security settings and jurisdiction-specific legal review before production use.
+**Public template:** Updated from the deployed workflow and sanitised for buyer configuration. It contains no live credentials or private document IDs. Buyers must provide their own credentials, document templates, webhook security settings and jurisdiction-specific legal review before production use.
